@@ -203,6 +203,13 @@ type RequestConfig struct {
 	// policy, which is what a browser does. When set, no Referer reaches the
 	// next hop at all, including one the caller set on the original request.
 	DisableRedirectReferer bool `json:"disable_redirect_referer,omitempty"`
+
+	// UnboundedBody applies to the streaming entry points only: with no
+	// Timeout, the stream gets no overall deadline instead of the 2 minute
+	// default, for event streams and downloads with no natural end. The
+	// connection and the response headers are still bounded by the session's
+	// timeout. Ignored when Timeout is set.
+	UnboundedBody bool `json:"unbounded_body,omitempty"`
 }
 
 // Cookie represents a parsed cookie from Set-Cookie header
@@ -935,6 +942,7 @@ func hcgo_httpcloak_get_raw(handle C.int64_t, url *C.char, optionsJSON *C.char) 
 	req := &httpcloak.Request{
 		Method:                        "GET",
 		URL:                           urlStr,
+		Timeout:                       requestTimeout(options.Timeout, time.Millisecond),
 		Headers:                       buildHeaders(options.Headers, options.FetchMode),
 		FollowRedirects:               options.FollowRedirects,
 		DisableConditionalCache:       options.DisableConditionalCache,
@@ -1016,6 +1024,7 @@ func hcgo_httpcloak_post_raw(handle C.int64_t, url *C.char, body *C.char, bodyLe
 	req := &httpcloak.Request{
 		Method:                        "POST",
 		URL:                           urlStr,
+		Timeout:                       requestTimeout(options.Timeout, time.Millisecond),
 		Headers:                       buildHeaders(options.Headers, options.FetchMode),
 		Body:                          bodyReader,
 		FollowRedirects:               options.FollowRedirects,
@@ -1093,6 +1102,7 @@ func hcgo_httpcloak_request_raw(handle C.int64_t, requestJSON *C.char, body *C.c
 	req := &httpcloak.Request{
 		Method:                        method,
 		URL:                           config.URL,
+		Timeout:                       requestTimeout(config.Timeout, time.Millisecond),
 		Headers:                       buildHeaders(config.Headers, config.FetchMode),
 		ExactHeaders:                  buildExactHeaders(config.ExactHeaders),
 		HeaderOrder:                   config.HeaderOrder,
@@ -1472,6 +1482,20 @@ func clearLastError(handle C.int64_t) {
 	delete(lastErrors, int64(handle))
 }
 
+// requestTimeout is a request's own timeout as httpcloak.Request.Timeout
+// takes it, in the unit its entry point reads. Zero leaves the session's.
+//
+// Bounding the context alone was not enough: Session.Do also applies
+// Request.Timeout, falling back to the session's, and the earlier deadline
+// wins, so a request asking for longer than its session was still cut off at
+// the session's timeout.
+func requestTimeout(n int, unit time.Duration) time.Duration {
+	if n <= 0 {
+		return 0
+	}
+	return time.Duration(n) * unit
+}
+
 func getSession(handle C.int64_t) *httpcloak.Session {
 	sessionMu.RLock()
 	defer sessionMu.RUnlock()
@@ -1546,6 +1570,13 @@ type RequestOptions struct {
 	// policy, which is what a browser does. When set, no Referer reaches the
 	// next hop at all, including one the caller set on the original request.
 	DisableRedirectReferer bool `json:"disable_redirect_referer,omitempty"`
+
+	// UnboundedBody applies to the streaming entry points only: with no
+	// Timeout, the stream gets no overall deadline instead of the 2 minute
+	// default, for event streams and downloads with no natural end. The
+	// connection and the response headers are still bounded by the session's
+	// timeout. Ignored when Timeout is set.
+	UnboundedBody bool `json:"unbounded_body,omitempty"`
 	// BodyEncoding controls how the request body string is interpreted by
 	// post_async / get_async style entry points where the body is passed as
 	// a separate C string. "" (default) treats the body as UTF-8 text.
@@ -1589,6 +1620,7 @@ func hcgo_httpcloak_get(handle C.int64_t, url *C.char, optionsJSON *C.char) (hcR
 	req := &httpcloak.Request{
 		Method:                        "GET",
 		URL:                           urlStr,
+		Timeout:                       requestTimeout(options.Timeout, time.Millisecond),
 		Headers:                       buildHeaders(options.Headers, options.FetchMode),
 		FollowRedirects:               options.FollowRedirects,
 		DisableConditionalCache:       options.DisableConditionalCache,
@@ -1655,6 +1687,7 @@ func hcgo_httpcloak_post(handle C.int64_t, url *C.char, body *C.char, optionsJSO
 	req := &httpcloak.Request{
 		Method:                        "POST",
 		URL:                           urlStr,
+		Timeout:                       requestTimeout(options.Timeout, time.Millisecond),
 		Headers:                       buildHeaders(options.Headers, options.FetchMode),
 		Body:                          bodyReader,
 		FollowRedirects:               options.FollowRedirects,
@@ -1715,6 +1748,7 @@ func hcgo_httpcloak_request(handle C.int64_t, requestJSON *C.char) (hcRet *C.cha
 	req := &httpcloak.Request{
 		Method:                        config.Method,
 		URL:                           config.URL,
+		Timeout:                       requestTimeout(config.Timeout, time.Second),
 		Headers:                       buildHeaders(config.Headers, config.FetchMode),
 		ExactHeaders:                  buildExactHeaders(config.ExactHeaders),
 		HeaderOrder:                   config.HeaderOrder,
@@ -1851,6 +1885,7 @@ func hcgo_httpcloak_get_async(handle C.int64_t, url *C.char, optionsJSON *C.char
 		req := &httpcloak.Request{
 			Method:                        "GET",
 			URL:                           urlStr,
+			Timeout:                       requestTimeout(options.Timeout, time.Second),
 			Headers:                       buildHeaders(options.Headers, options.FetchMode),
 			FollowRedirects:               options.FollowRedirects,
 			DisableConditionalCache:       options.DisableConditionalCache,
@@ -1971,6 +2006,7 @@ func hcgo_httpcloak_post_async(handle C.int64_t, url *C.char, body *C.char, opti
 		req := &httpcloak.Request{
 			Method:                        "POST",
 			URL:                           urlStr,
+			Timeout:                       requestTimeout(options.Timeout, time.Second),
 			Headers:                       buildHeaders(options.Headers, options.FetchMode),
 			Body:                          bodyReader,
 			FollowRedirects:               options.FollowRedirects,
@@ -2081,6 +2117,7 @@ func hcgo_httpcloak_request_async(handle C.int64_t, requestJSON *C.char, callbac
 		req := &httpcloak.Request{
 			Method:                        config.Method,
 			URL:                           config.URL,
+			Timeout:                       requestTimeout(config.Timeout, time.Second),
 			Headers:                       buildHeaders(config.Headers, config.FetchMode),
 			ExactHeaders:                  buildExactHeaders(config.ExactHeaders),
 			HeaderOrder:                   config.HeaderOrder,
@@ -3652,17 +3689,13 @@ func hcgo_httpcloak_stream_get(sessionHandle C.int64_t, url *C.char, optionsJSON
 	// Create context with timeout for streaming (longer than regular requests)
 	ctx := context.Background()
 	var cancel context.CancelFunc
-	if options.Timeout > 0 {
-		ctx, cancel = context.WithTimeout(ctx, time.Duration(options.Timeout)*time.Millisecond)
-	} else {
-		// Use 2-minute timeout for streaming (connection + data transfer)
-		ctx, cancel = context.WithTimeout(ctx, 2*time.Minute)
-	}
+	ctx, cancel = streamContext(ctx, options.Timeout, time.Millisecond, options.UnboundedBody)
 	// Note: We don't defer cancel() here - it will be called when stream is closed
 
 	req := &httpcloak.Request{
 		Method:                        "GET",
 		URL:                           urlStr,
+		Timeout:                       requestTimeout(options.Timeout, time.Millisecond),
 		Headers:                       buildHeaders(options.Headers, options.FetchMode),
 		FollowRedirects:               options.FollowRedirects,
 		DisableConditionalCache:       options.DisableConditionalCache,
@@ -3715,11 +3748,7 @@ func hcgo_httpcloak_stream_post(sessionHandle C.int64_t, url *C.char, body *C.ch
 	// Create context with timeout for streaming (longer than regular requests)
 	ctx := context.Background()
 	var cancel context.CancelFunc
-	if options.Timeout > 0 {
-		ctx, cancel = context.WithTimeout(ctx, time.Duration(options.Timeout)*time.Millisecond)
-	} else {
-		ctx, cancel = context.WithTimeout(ctx, 2*time.Minute)
-	}
+	ctx, cancel = streamContext(ctx, options.Timeout, time.Millisecond, options.UnboundedBody)
 
 	var bodyReader io.Reader
 	if bodyStr != "" {
@@ -3729,6 +3758,7 @@ func hcgo_httpcloak_stream_post(sessionHandle C.int64_t, url *C.char, body *C.ch
 	req := &httpcloak.Request{
 		Method:                        "POST",
 		URL:                           urlStr,
+		Timeout:                       requestTimeout(options.Timeout, time.Millisecond),
 		Headers:                       buildHeaders(options.Headers, options.FetchMode),
 		Body:                          bodyReader,
 		FollowRedirects:               options.FollowRedirects,
@@ -3780,11 +3810,7 @@ func hcgo_httpcloak_stream_request(sessionHandle C.int64_t, requestJSON *C.char)
 	// Create context with timeout for streaming (longer than regular requests)
 	ctx := context.Background()
 	var cancel context.CancelFunc
-	if config.Timeout > 0 {
-		ctx, cancel = context.WithTimeout(ctx, time.Duration(config.Timeout)*time.Second)
-	} else {
-		ctx, cancel = context.WithTimeout(ctx, 2*time.Minute)
-	}
+	ctx, cancel = streamContext(ctx, config.Timeout, time.Second, config.UnboundedBody)
 
 	var bodyReader io.Reader
 	if config.Body != "" {
@@ -3801,6 +3827,7 @@ func hcgo_httpcloak_stream_request(sessionHandle C.int64_t, requestJSON *C.char)
 	req := &httpcloak.Request{
 		Method:                        config.Method,
 		URL:                           config.URL,
+		Timeout:                       requestTimeout(config.Timeout, time.Second),
 		Headers:                       buildHeaders(config.Headers, config.FetchMode),
 		ExactHeaders:                  buildExactHeaders(config.ExactHeaders),
 		HeaderOrder:                   config.HeaderOrder,
@@ -3898,13 +3925,7 @@ func hcgo_httpcloak_stream_request_async(sessionHandle C.int64_t, requestJSON *C
 
 		// Same default as the synchronous path: a stream that never sends is a
 		// leaked goroutine and a held connection, so it gets an outer bound.
-		streamCtx := ctx
-		var timeoutCancel context.CancelFunc
-		if config.Timeout > 0 {
-			streamCtx, timeoutCancel = context.WithTimeout(ctx, time.Duration(config.Timeout)*time.Second)
-		} else {
-			streamCtx, timeoutCancel = context.WithTimeout(ctx, 2*time.Minute)
-		}
+		streamCtx, timeoutCancel := streamContext(ctx, config.Timeout, time.Second, config.UnboundedBody)
 
 		var bodyReader io.Reader
 		if config.Body != "" {
@@ -3920,6 +3941,7 @@ func hcgo_httpcloak_stream_request_async(sessionHandle C.int64_t, requestJSON *C
 		req := &httpcloak.Request{
 			Method:                        config.Method,
 			URL:                           config.URL,
+			Timeout:                       requestTimeout(config.Timeout, time.Second),
 			Headers:                       buildHeaders(config.Headers, config.FetchMode),
 			ExactHeaders:                  buildExactHeaders(config.ExactHeaders),
 			HeaderOrder:                   config.HeaderOrder,
@@ -3964,6 +3986,46 @@ func hcgo_httpcloak_stream_request_async(sessionHandle C.int64_t, requestJSON *C
 			hcgo_httpcloak_stream_close(C.int64_t(handle))
 		}
 	}()
+}
+
+// streamContext bounds a streamed request: by its own timeout when it has one,
+// not at all when the caller asked for an unbounded body, and by 2 minutes
+// otherwise. The establishment watchdog is separate and reads
+// Request.Timeout, which the entry points set alongside this so that a stream
+// asking for longer than the session's timeout gets it there too.
+func streamContext(parent context.Context, timeout int, unit time.Duration, unbounded bool) (context.Context, context.CancelFunc) {
+	switch {
+	case timeout > 0:
+		return context.WithTimeout(parent, time.Duration(timeout)*unit)
+	case unbounded:
+		return context.WithCancel(parent)
+	default:
+		return context.WithTimeout(parent, 2*time.Minute)
+	}
+}
+
+// httpcloak_stream_cancel cancels a stream's context without closing it: a
+// read blocked on the stream, in another thread, returns with an error, and
+// the stream stays open until httpcloak_stream_close.
+//
+// Closing is not a substitute. It tears down the body reader and its
+// decompressor, which must not happen under a read running on another thread
+// (a pooled gzip reader could be handed to another response while still in
+// use), so a binding that reads on one thread had no safe way to stop it from
+// another: an abandoned stream on an idle connection held its thread, socket
+// and session until the peer sent something. Cancelling is what Go's own
+// readers expect to happen concurrently. Unknown and closed handles are a
+// no-op.
+//
+//export hcgo_httpcloak_stream_cancel
+func hcgo_httpcloak_stream_cancel(streamHandle C.int64_t) {
+	defer guardVoid("httpcloak_stream_cancel")
+	streamMu.RLock()
+	entry := streams[int64(streamHandle)]
+	streamMu.RUnlock()
+	if entry != nil && entry.cancel != nil {
+		entry.cancel()
+	}
 }
 
 //export hcgo_httpcloak_stream_get_metadata
@@ -4172,23 +4234,29 @@ func hcgo_httpcloak_upload_start(sessionHandle C.int64_t, url *C.char, optionsJS
 
 	// Start the request in a goroutine
 	go func() {
+		// However the request ends, nothing reads the pipe after it, so close
+		// the read side with the reason. A request that failed before it read
+		// the body (a refused connection, an unknown preset) used to leave
+		// httpcloak_upload_write blocked forever on a pipe nobody would drain,
+		// holding upload.mu, so httpcloak_upload_cancel and _finish blocked
+		// behind it too. Now the write fails and finish reports why.
+		ended := errUploadRequestEnded
+		defer func() { upload.pipeReader.CloseWithError(ended) }()
 		defer func() {
 			if r := recover(); r != nil {
 				logClibPanic("upload_start goroutine", r)
+				ended = fmt.Errorf("internal panic: %v", r)
 				select {
-				case upload.responseCh <- &uploadResult{err: fmt.Errorf("internal panic: %v", r)}:
+				case upload.responseCh <- &uploadResult{err: ended}:
 				default:
 				}
 			}
 		}()
-		ctx := context.Background()
-		var cancel context.CancelFunc
+		timeout := 5 * time.Minute // the default for uploads
 		if upload.timeout > 0 {
-			ctx, cancel = context.WithTimeout(ctx, time.Duration(upload.timeout)*time.Millisecond)
-		} else {
-			// Default 5 minute timeout for uploads
-			ctx, cancel = context.WithTimeout(ctx, 5*time.Minute)
+			timeout = time.Duration(upload.timeout) * time.Millisecond
 		}
+		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		defer cancel()
 
 		req := &httpcloak.Request{
@@ -4196,10 +4264,16 @@ func hcgo_httpcloak_upload_start(sessionHandle C.int64_t, url *C.char, optionsJS
 			URL:     upload.url,
 			Headers: convertHeaders(upload.headers),
 			Body:    nil, // Will use pipe reader
+			// Without this the session's own timeout, 30s by default, cut the
+			// upload short whatever the context allowed.
+			Timeout: timeout,
 		}
 
 		// Use the pipe reader as body
 		resp, err := session.DoWithBody(ctx, req, upload.pipeReader)
+		if err != nil {
+			ended = err
+		}
 		upload.responseCh <- &uploadResult{response: resp, err: err}
 	}()
 
@@ -4348,83 +4422,40 @@ func hcgo_httpcloak_upload_cancel(uploadHandle C.int64_t) {
 	uploadMu.Unlock()
 
 	if upload != nil {
+		// Close before taking upload.mu: a write blocked on the pipe holds it,
+		// and closing is what unblocks that write, so locking first waited on
+		// it forever. A pipe may be closed from any goroutine, and the upload
+		// cannot already be finished, since finish removes it from the map.
+		upload.pipeWriter.CloseWithError(errors.New("upload cancelled"))
 		upload.mu.Lock()
-		if !upload.finished {
-			upload.pipeWriter.CloseWithError(errors.New("upload cancelled"))
-		}
+		upload.finished = true
 		upload.mu.Unlock()
 	}
 }
 
-// decodeBase64 decodes a base64 string to bytes
+// errUploadRequestEnded fails a write that arrives after the upload's request
+// has already completed, typically because the server answered without reading
+// the whole body. httpcloak_upload_finish still returns that answer.
+var errUploadRequestEnded = errors.New("the upload's request has already completed")
+
+// decodeBase64 decodes the base64 a binding sends an upload chunk in. Padding
+// is optional, and line breaks are ignored, as MIME encoders insert them.
+//
+// It used to be a hand-written decoder that skipped any character it did not
+// know inside a group of four, so a line break shifted every byte after it
+// ("0\n000" decoded to two bytes instead of three) and garbage was silently
+// dropped instead of reported. A fuzzer against the standard decoder found it.
 func decodeBase64(s string) ([]byte, error) {
-	const base64Chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-
-	// Remove padding
-	s = trimRight(s, "=")
-
-	if len(s) == 0 {
-		return []byte{}, nil
-	}
-
-	// Build decode table
-	decodeTable := make(map[byte]int)
-	for i, c := range base64Chars {
-		decodeTable[byte(c)] = i
-	}
-
-	// Calculate output length
-	outLen := len(s) * 3 / 4
-	result := make([]byte, outLen)
-
-	j := 0
-	for i := 0; i < len(s); i += 4 {
-		var n uint32
-		count := 0
-		for k := 0; k < 4 && i+k < len(s); k++ {
-			if val, ok := decodeTable[s[i+k]]; ok {
-				n = n<<6 | uint32(val)
-				count++
-			}
-		}
-
-		// Pad with zeros for incomplete groups
-		for k := count; k < 4; k++ {
-			n = n << 6
-		}
-
-		if count >= 2 && j < len(result) {
-			result[j] = byte(n >> 16)
-			j++
-		}
-		if count >= 3 && j < len(result) {
-			result[j] = byte(n >> 8)
-			j++
-		}
-		if count >= 4 && j < len(result) {
-			result[j] = byte(n)
-			j++
-		}
-	}
-
-	return result[:j], nil
+	return base64.RawStdEncoding.DecodeString(strings.TrimRight(stripLineBreaks(s), "="))
 }
 
-func trimRight(s, cutset string) string {
-	for len(s) > 0 {
-		found := false
-		for _, c := range cutset {
-			if rune(s[len(s)-1]) == c {
-				s = s[:len(s)-1]
-				found = true
-				break
-			}
-		}
-		if !found {
-			break
-		}
+// stripLineBreaks drops CR and LF. The decoder ignores them itself, but they
+// have to go first so that padding followed by a line break is trimmed too.
+func stripLineBreaks(s string) string {
+	if !strings.ContainsAny(s, "\r\n") {
+		return s
 	}
-	return s
+	return strings.NewReplacer("\r", "", "\n", "").Replace(s)
 }
 
 // encodeBase64 encodes bytes to base64 string

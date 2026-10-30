@@ -125,6 +125,7 @@ HC_EXPORT void httpcloak_set_async_session_cache_callbacks(async_cache_get_callb
 HC_EXPORT void httpcloak_set_cookie(int64_t handle, char* cookieJSON);
 HC_EXPORT char* httpcloak_set_ech_dns_servers(char* serversJSON);
 HC_EXPORT void httpcloak_set_session_cache_callbacks(session_cache_get_callback getCallback, session_cache_put_callback putCallback, session_cache_delete_callback deleteCallback, ech_cache_get_callback echGetCallback, ech_cache_put_callback echPutCallback, session_cache_error_callback errorCallback);
+HC_EXPORT void httpcloak_stream_cancel(int64_t streamHandle);
 HC_EXPORT void httpcloak_stream_close(int64_t streamHandle);
 HC_EXPORT int64_t httpcloak_stream_get(int64_t sessionHandle, char* url, char* optionsJSON);
 HC_EXPORT char* httpcloak_stream_get_metadata(int64_t streamHandle);

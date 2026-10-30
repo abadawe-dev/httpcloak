@@ -900,6 +900,14 @@ HC_EXPORT void httpcloak_set_session_cache_callbacks(session_cache_get_callback 
     hc_export_hop(hc_t_set_session_cache_callbacks, &a);
 }
 
+typedef struct { int64_t streamHandle; } hc_a_stream_cancel;
+static void hc_t_stream_cancel(void* p) { hc_a_stream_cancel* a = (hc_a_stream_cancel*)p; hcgo_httpcloak_stream_cancel(a->streamHandle); }
+HC_EXPORT void httpcloak_stream_cancel(int64_t streamHandle) {
+    hc_a_stream_cancel a;
+    a.streamHandle = streamHandle;
+    hc_export_hop(hc_t_stream_cancel, &a);
+}
+
 typedef struct { int64_t streamHandle; } hc_a_stream_close;
 static void hc_t_stream_close(void* p) { hc_a_stream_close* a = (hc_a_stream_close*)p; hcgo_httpcloak_stream_close(a->streamHandle); }
 HC_EXPORT void httpcloak_stream_close(int64_t streamHandle) {
@@ -1176,6 +1184,7 @@ HC_EXPORT void httpcloak_set_async_session_cache_callbacks(async_cache_get_callb
 HC_EXPORT void httpcloak_set_cookie(int64_t handle, char* cookieJSON) { hcgo_httpcloak_set_cookie(handle, cookieJSON); }
 HC_EXPORT char* httpcloak_set_ech_dns_servers(char* serversJSON) { return hcgo_httpcloak_set_ech_dns_servers(serversJSON); }
 HC_EXPORT void httpcloak_set_session_cache_callbacks(session_cache_get_callback getCallback, session_cache_put_callback putCallback, session_cache_delete_callback deleteCallback, ech_cache_get_callback echGetCallback, ech_cache_put_callback echPutCallback, session_cache_error_callback errorCallback) { hcgo_httpcloak_set_session_cache_callbacks(getCallback, putCallback, deleteCallback, echGetCallback, echPutCallback, errorCallback); }
+HC_EXPORT void httpcloak_stream_cancel(int64_t streamHandle) { hcgo_httpcloak_stream_cancel(streamHandle); }
 HC_EXPORT void httpcloak_stream_close(int64_t streamHandle) { hcgo_httpcloak_stream_close(streamHandle); }
 HC_EXPORT int64_t httpcloak_stream_get(int64_t sessionHandle, char* url, char* optionsJSON) { return hcgo_httpcloak_stream_get(sessionHandle, url, optionsJSON); }
 HC_EXPORT char* httpcloak_stream_get_metadata(int64_t streamHandle) { return hcgo_httpcloak_stream_get_metadata(streamHandle); }
