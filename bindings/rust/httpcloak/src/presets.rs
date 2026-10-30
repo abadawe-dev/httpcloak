@@ -41,6 +41,27 @@ pub const CHROME_155_MACOS: &str = "chrome-155-macos";
 pub const CHROME_155_IOS: &str = "chrome-155-ios";
 pub const CHROME_155_ANDROID: &str = "chrome-155-android";
 
+// Chrome 156 (headers-only over 155)
+pub const CHROME_156: &str = "chrome-156";
+pub const CHROME_156_WINDOWS: &str = "chrome-156-windows";
+pub const CHROME_156_LINUX: &str = "chrome-156-linux";
+pub const CHROME_156_MACOS: &str = "chrome-156-macos";
+pub const CHROME_156_ANDROID: &str = "chrome-156-android";
+
+// Chrome 157 (headers-only over 156)
+pub const CHROME_157: &str = "chrome-157";
+pub const CHROME_157_WINDOWS: &str = "chrome-157-windows";
+pub const CHROME_157_LINUX: &str = "chrome-157-linux";
+pub const CHROME_157_MACOS: &str = "chrome-157-macos";
+pub const CHROME_157_ANDROID: &str = "chrome-157-android";
+
+// Chrome 158 (headers-only over 157)
+pub const CHROME_158: &str = "chrome-158";
+pub const CHROME_158_WINDOWS: &str = "chrome-158-windows";
+pub const CHROME_158_LINUX: &str = "chrome-158-linux";
+pub const CHROME_158_MACOS: &str = "chrome-158-macos";
+pub const CHROME_158_ANDROID: &str = "chrome-158-android";
+
 // Chrome 152 (trust anchors, plus a greased signature algorithm on TCP)
 pub const CHROME_152: &str = "chrome-152";
 pub const CHROME_152_WINDOWS: &str = "chrome-152-windows";
@@ -141,6 +162,7 @@ pub const SAFARI_LATEST: &str = "safari-latest";
 pub const SAFARI_18: &str = "safari-18";
 pub const SAFARI_17_IOS: &str = "safari-17-ios";
 pub const SAFARI_18_IOS: &str = "safari-18-ios";
+pub const SAFARI_26_IOS: &str = "safari-26-ios";
 pub const SAFARI_LATEST_IOS: &str = "safari-latest-ios";
 
 // Backwards compatibility aliases (old naming convention used "ios-chrome" / "android-chrome" prefix)
@@ -160,6 +182,7 @@ pub const ANDROID_CHROME_148: &str = CHROME_148_ANDROID;
 pub const ANDROID_CHROME_LATEST: &str = CHROME_LATEST_ANDROID;
 pub const IOS_SAFARI_17: &str = SAFARI_17_IOS;
 pub const IOS_SAFARI_18: &str = SAFARI_18_IOS;
+pub const IOS_SAFARI_26: &str = SAFARI_26_IOS;
 pub const IOS_SAFARI_LATEST: &str = SAFARI_LATEST_IOS;
 
 /// Every preset name above, each once.
@@ -186,6 +209,21 @@ pub const ALL: &[&str] = &[
     CHROME_155_MACOS,
     CHROME_155_IOS,
     CHROME_155_ANDROID,
+    CHROME_156,
+    CHROME_156_WINDOWS,
+    CHROME_156_LINUX,
+    CHROME_156_MACOS,
+    CHROME_156_ANDROID,
+    CHROME_157,
+    CHROME_157_WINDOWS,
+    CHROME_157_LINUX,
+    CHROME_157_MACOS,
+    CHROME_157_ANDROID,
+    CHROME_158,
+    CHROME_158_WINDOWS,
+    CHROME_158_LINUX,
+    CHROME_158_MACOS,
+    CHROME_158_ANDROID,
     CHROME_152,
     CHROME_152_WINDOWS,
     CHROME_152_LINUX,
@@ -262,6 +300,7 @@ pub const ALL: &[&str] = &[
     SAFARI_18,
     SAFARI_17_IOS,
     SAFARI_18_IOS,
+    SAFARI_26_IOS,
     SAFARI_LATEST_IOS,
 ];
 
