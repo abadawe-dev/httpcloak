@@ -2860,7 +2860,10 @@ func applyExactHeaders(httpReq *http.Request, exact []fingerprint.HeaderPair, pr
 
 // mergeCallerHeaders folds Request.Headers over whatever the preset pipeline
 // produced. The first value replaces, the rest append, so a caller can both
-// override a preset header and send one name twice.
+// override a preset header and send one name twice. A name whose only value is
+// "" is removed instead: that is how a caller drops a header the preset would
+// send (the Priority Chrome leaves off an async script, say), as the headers
+// documentation promises. An empty field is nothing a browser puts on the wire.
 //
 // On HTTP/1.1 a header of the caller's own keeps the caller's spelling, which
 // is what Chrome does with a header a page set: X-Requested-With from jQuery
@@ -2925,6 +2928,16 @@ func mergeCallerHeaders(httpReq *http.Request, req *Request, protocol string) {
 				continue
 			}
 			delete(httpReq.Header, seen[dup].name)
+		}
+		if len(values) == 1 && values[0] == "" {
+			// The preset's header under this name, if any, goes too.
+			delete(httpReq.Header, canonical)
+			if dup >= 0 {
+				seen[dup] = placed{canonical, key, canonical}
+			} else {
+				seen = append(seen, placed{canonical, key, canonical})
+			}
+			continue
 		}
 		name := canonical
 		if keepCasing && canonical != key && !browserCasedHeader(canonical) {

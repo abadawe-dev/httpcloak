@@ -29,7 +29,7 @@ func TestCallerHeaderCasingOverHTTP1(t *testing.T) {
 	for _, path := range h1Paths {
 		t.Run(path, func(t *testing.T) {
 			lines := srv.send(t, path, "chrome-latest", &Request{Headers: map[string][]string{
-				"x-queueit-qpage-referral": {""},
+				"x-queueit-qpage-referral": {"1"},
 				"X-Requested-With":         {"XMLHttpRequest"},
 				"user-agent":               {"custom/1.0"},
 				"accept":                   {"application/json"},

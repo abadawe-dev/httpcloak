@@ -133,8 +133,8 @@ func TestMergeCallerHeadersHTTP1Casing(t *testing.T) {
 	}{
 		{
 			name:    "a custom name keeps its spelling",
-			headers: map[string][]string{"x-queueit-qpage-referral": {""}, "X-Requested-With": {"XMLHttpRequest"}, "X-mixed-Case": {"1"}},
-			want:    http.Header{"x-queueit-qpage-referral": {""}, "X-Requested-With": {"XMLHttpRequest"}, "X-mixed-Case": {"1"}},
+			headers: map[string][]string{"x-queueit-qpage-referral": {"1"}, "X-Requested-With": {"XMLHttpRequest"}, "X-mixed-Case": {"1"}},
+			want:    http.Header{"x-queueit-qpage-referral": {"1"}, "X-Requested-With": {"XMLHttpRequest"}, "X-mixed-Case": {"1"}},
 		},
 		{
 			name: "a browser-written name lands on the preset's entry",

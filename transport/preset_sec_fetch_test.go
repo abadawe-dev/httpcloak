@@ -247,7 +247,7 @@ func TestApplyPresetHeadersDerivesSubresourceContext(t *testing.T) {
 				t.Fatalf("NewRequest: %v", err)
 			}
 			applyPresetHeaders(req, newPresetWireHeaders(preset), nil, nil, false, "h2", tt.user, false, nil)
-			mergeCallerHeaders(req, &Request{Method: tt.method, URL: tt.url, Headers: tt.user})
+			mergeCallerHeaders(req, &Request{Method: tt.method, URL: tt.url, Headers: tt.user}, "h2")
 			if got := req.Header.Get("Sec-Fetch-Site"); got != tt.site {
 				t.Errorf("Sec-Fetch-Site = %q, want %q", got, tt.site)
 			}
@@ -304,7 +304,7 @@ func TestApplyPresetHeadersDerivesNavigationSite(t *testing.T) {
 				t.Fatalf("NewRequest: %v", err)
 			}
 			applyPresetHeaders(req, newPresetWireHeaders(preset), nil, nil, false, "h2", tt.user, false, nil)
-			mergeCallerHeaders(req, &Request{Method: tt.method, URL: tt.url, Headers: tt.user})
+			mergeCallerHeaders(req, &Request{Method: tt.method, URL: tt.url, Headers: tt.user}, "h2")
 			if got := req.Header.Get("Sec-Fetch-Site"); got != tt.site {
 				t.Errorf("Sec-Fetch-Site = %q, want %q", got, tt.site)
 			}
