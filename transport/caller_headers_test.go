@@ -200,7 +200,7 @@ func TestMergeCallerHeadersHTTP1Casing(t *testing.T) {
 func TestBrowserCasedHeaderCoversPresetTables(t *testing.T) {
 	for _, name := range fingerprint.Available() {
 		p := fingerprint.Get(name)
-		names := append(append([]string(nil), p.H2HeaderOrder()...), p.H2HeaderOrderFor("script")...)
+		names := append(append(append([]string(nil), p.H2HeaderOrder()...), p.H2HeaderOrderFor("script", "")...), p.H2HeaderOrderFor("empty", "")...)
 		for _, hp := range p.HeaderOrder {
 			names = append(names, hp.Key)
 		}
