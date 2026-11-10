@@ -289,6 +289,13 @@ body "{\"k\":1}"
           "key": "accept-encoding",
           "value": "gzip, deflate, br, zstd"
         }
+      ],
+      "zero_content_length_methods": [
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS"
       ]
     },
     "protocols": {
