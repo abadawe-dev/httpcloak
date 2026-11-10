@@ -17,7 +17,7 @@ default = ["charset"]
 charset = ["dep:encoding_rs"]
 
 [dependencies]
-httpcloak-sys = { version = "=1.7.3", path = "../httpcloak-sys" }
+httpcloak-sys = { version = "=1.7.4", path = "../httpcloak-sys" }
 base64 = "0.22"
 encoding_rs = { version = "0.8", optional = true }
 form_urlencoded = "1.2"

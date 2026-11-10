@@ -326,7 +326,7 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
 name = "httpcloak"
-version = "1.7.3"
+version = "1.7.4"
 dependencies = [
  "base64",
  "bytes",
@@ -352,7 +352,7 @@ dependencies = [
 
 [[package]]
 name = "httpcloak-sys"
-version = "1.7.3"
+version = "1.7.4"
 
 [[package]]
 name = "httpdate"
