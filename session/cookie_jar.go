@@ -1,10 +1,13 @@
 package session
 
 import (
+	"net"
 	"sort"
 	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/net/publicsuffix"
 )
 
 // CookieJar manages cookies with proper domain and path scoping
@@ -43,10 +46,15 @@ func cookieKey(path, name string) string {
 	return path + "\x00" + name
 }
 
-// Set adds or updates a cookie from a Set-Cookie header
-// requestHost is the host that sent the Set-Cookie header
-// requestSecure is true if the request was over HTTPS
-func (j *CookieJar) Set(requestHost string, cookie *CookieData, requestSecure bool) {
+// Set takes a cookie from a Set-Cookie header of a response to requestHost
+// and requestPath, over HTTPS when requestSecure, as RFC 6265 section 5.3 has
+// a browser store it (see receive for its expiry). A Domain makes it a domain
+// cookie when the host is under it; one naming another site, or a public
+// suffix other than the host itself, is refused, so no site can set a cookie
+// for every site under a suffix (com.au, myshopify.com). Without a Path, or
+// with one that does not start with "/", its path is the request path's
+// directory. A Secure cookie from plain HTTP is refused.
+func (j *CookieJar) Set(requestHost, requestPath string, cookie *CookieData, requestSecure bool) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 
@@ -59,29 +67,25 @@ func (j *CookieJar) Set(requestHost string, cookie *CookieData, requestSecure bo
 		}
 	}
 
-	// Determine effective domain
-	var domain string
-	var hostOnly bool
-
-	if cookie.Domain == "" {
-		// No Domain attribute: host-only cookie
-		domain = requestHost
-		hostOnly = true
-	} else {
-		// Domain attribute specified
-		domain = strings.ToLower(cookie.Domain)
-
-		// Remove leading dot for comparison (we'll add it back for storage)
-		domainWithoutDot := strings.TrimPrefix(domain, ".")
-
-		// Validate: request host must be the domain or a subdomain of it
-		if !isDomainMatch(requestHost, domainWithoutDot) {
-			return // Reject: can't set cookie for unrelated domain
+	// A Domain attribute loses its leading dot (5.2.3). The jar keeps a domain
+	// cookie under the domain with a dot in front, and a host-only one under
+	// the host.
+	domain := requestHost
+	hostOnly := true
+	if attribute := strings.TrimPrefix(strings.ToLower(cookie.Domain), "."); attribute != "" {
+		// A public suffix is no domain to share cookies across (5.3 step 5),
+		// unless it is the host itself, which then gets a host-only cookie.
+		suffix, _ := publicsuffix.PublicSuffix(attribute)
+		switch {
+		case suffix == attribute && attribute != requestHost:
+			return
+		case suffix == attribute:
+		case !isDomainMatch(requestHost, attribute):
+			return // a domain the host is not under
+		default:
+			domain = "." + attribute
+			hostOnly = false
 		}
-
-		// Store with leading dot to indicate it's a domain cookie
-		domain = "." + domainWithoutDot
-		hostOnly = false
 	}
 
 	// Secure cookies can only be set over HTTPS
@@ -89,13 +93,11 @@ func (j *CookieJar) Set(requestHost string, cookie *CookieData, requestSecure bo
 		return // Reject
 	}
 
-	// Default path if not specified
 	path := cookie.Path
 	if path == "" || path[0] != '/' {
-		path = "/"
+		path = defaultPath(requestPath)
 	}
 
-	// Create the stored cookie
 	stored := &CookieData{
 		Name:     cookie.Name,
 		Value:    cookie.Value,
@@ -111,10 +113,24 @@ func (j *CookieJar) Set(requestHost string, cookie *CookieData, requestSecure bo
 	j.receive(stored, time.Now())
 }
 
+// defaultPath is a cookie's path when its Set-Cookie gives none: the request
+// path's directory (RFC 6265 5.1.4), "/" for a path with no directory.
+func defaultPath(requestPath string) string {
+	if requestPath == "" || requestPath[0] != '/' {
+		return "/"
+	}
+	i := strings.LastIndexByte(requestPath, '/')
+	if i == 0 {
+		return "/"
+	}
+	return requestPath[:i]
+}
+
 // receive stores a cookie that just arrived on a Set-Cookie header, where
 // Max-Age wins over Expires (RFC 6265 5.3 step 3). The caller must hold j.mu.
 func (j *CookieJar) receive(cookie *CookieData, now time.Time) {
 	resolveMaxAge(cookie, now)
+	capExpires(cookie, now)
 	j.store(cookie, now)
 }
 
@@ -125,6 +141,15 @@ func resolveMaxAge(cookie *CookieData, now time.Time) {
 	if cookie.MaxAge > 0 {
 		expires := now.Add(time.Duration(cookie.MaxAge) * time.Second)
 		cookie.Expires = &expires
+	}
+}
+
+// capExpires applies Chromium's 400-day cap to an Expires as well
+// (CanonicalCookie::ValidateAndAdjustExpiryDate caps the expiry however it was
+// given), so a cookie dated years ahead lives 400 days from when it is set.
+func capExpires(cookie *CookieData, now time.Time) {
+	if limit := now.Add(maxCookieAgeSeconds * time.Second); cookie.Expires != nil && cookie.Expires.After(limit) {
+		cookie.Expires = &limit
 	}
 }
 
@@ -240,20 +265,7 @@ func (j *CookieJar) GetAll() []CookieState {
 			if c.Expires != nil && !c.Expires.After(now) {
 				continue
 			}
-
-			createdAt := c.CreatedAt
-			result = append(result, CookieState{
-				Name:      c.Name,
-				Value:     c.Value,
-				Domain:    c.Domain,
-				Path:      c.Path,
-				Expires:   c.Expires,
-				MaxAge:    capMaxAge(c.MaxAge),
-				Secure:    c.Secure,
-				HttpOnly:  c.HttpOnly,
-				SameSite:  c.SameSite,
-				CreatedAt: &createdAt,
-			})
+			result = append(result, c.state())
 		}
 	}
 
@@ -313,6 +325,7 @@ func (j *CookieJar) SetSimple(name, value, domain, path string, secure, httpOnly
 	if expires == nil {
 		resolveMaxAge(cookie, now)
 	}
+	capExpires(cookie, now)
 	j.store(cookie, now)
 }
 
@@ -404,20 +417,7 @@ func (j *CookieJar) Export() map[string][]CookieState {
 			if c.Expires != nil && !c.Expires.After(now) {
 				continue
 			}
-
-			createdAt := c.CreatedAt
-			cookies = append(cookies, CookieState{
-				Name:      c.Name,
-				Value:     c.Value,
-				Domain:    c.Domain,
-				Path:      c.Path,
-				Expires:   c.Expires,
-				MaxAge:    capMaxAge(c.MaxAge),
-				Secure:    c.Secure,
-				HttpOnly:  c.HttpOnly,
-				SameSite:  c.SameSite,
-				CreatedAt: &createdAt,
-			})
+			cookies = append(cookies, c.state())
 		}
 		if len(cookies) > 0 {
 			result[domain] = cookies
@@ -558,16 +558,10 @@ func (j *CookieJar) domainMatchesHost(cookieDomain, requestHost string) bool {
 	return false
 }
 
-// isDomainMatch checks if host is equal to or a subdomain of domain
+// isDomainMatch reports whether host domain-matches domain (RFC 6265 5.1.3):
+// it is domain, or a host name (not an IP address) under it.
 func isDomainMatch(host, domain string) bool {
-	if host == domain {
-		return true
-	}
-	// host must be a subdomain of domain
-	if strings.HasSuffix(host, "."+domain) {
-		return true
-	}
-	return false
+	return host == domain || (strings.HasSuffix(host, "."+domain) && net.ParseIP(host) == nil)
 }
 
 // isPathMatch checks if request path matches cookie path
@@ -589,6 +583,34 @@ func isPathMatch(requestPath, cookiePath string) bool {
 	}
 
 	return false
+}
+
+// state is the cookie as the jar reports it.
+func (c *CookieData) state() CookieState {
+	createdAt := c.CreatedAt
+	return CookieState{
+		Name:      c.Name,
+		Value:     c.Value,
+		Domain:    c.Domain,
+		Path:      c.Path,
+		Expires:   c.Expires,
+		MaxAge:    capMaxAge(c.MaxAge),
+		Secure:    c.Secure,
+		HttpOnly:  c.HttpOnly,
+		SameSite:  c.SameSite,
+		CreatedAt: &createdAt,
+	}
+}
+
+// For returns the cookies a request to requestHost and requestPath, over
+// HTTPS when requestSecure, carries, in the order its Cookie header lists them.
+func (j *CookieJar) For(requestHost, requestPath string, requestSecure bool) []CookieState {
+	cookies := j.Get(requestHost, requestPath, requestSecure)
+	states := make([]CookieState, len(cookies))
+	for i, c := range cookies {
+		states[i] = c.state()
+	}
+	return states
 }
 
 // BuildCookieHeader builds the Cookie header value for a request

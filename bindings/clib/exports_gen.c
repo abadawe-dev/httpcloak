@@ -151,6 +151,16 @@ HC_EXPORT char* httpcloak_get_cookies(int64_t handle) {
     return a.r;
 }
 
+typedef struct { int64_t handle; char* url; char* r; } hc_a_get_cookies_for_url;
+static void hc_t_get_cookies_for_url(void* p) { hc_a_get_cookies_for_url* a = (hc_a_get_cookies_for_url*)p; a->r = hcgo_httpcloak_get_cookies_for_url(a->handle, a->url); }
+HC_EXPORT char* httpcloak_get_cookies_for_url(int64_t handle, char* url) {
+    hc_a_get_cookies_for_url a;
+    a.handle = handle;
+    a.url = url;
+    hc_export_hop(hc_t_get_cookies_for_url, &a);
+    return a.r;
+}
+
 typedef struct { char* r; } hc_a_get_ech_dns_servers;
 static void hc_t_get_ech_dns_servers(void* p) { hc_a_get_ech_dns_servers* a = (hc_a_get_ech_dns_servers*)p; a->r = hcgo_httpcloak_get_ech_dns_servers(); }
 HC_EXPORT char* httpcloak_get_ech_dns_servers(void) {
@@ -1105,6 +1115,7 @@ HC_EXPORT FastResponseMeta* httpcloak_fast_get_meta(int64_t handle) { return hcg
 HC_EXPORT char* httpcloak_get(int64_t handle, char* url, char* optionsJSON) { return hcgo_httpcloak_get(handle, url, optionsJSON); }
 HC_EXPORT void httpcloak_get_async(int64_t handle, char* url, char* optionsJSON, int64_t callbackID) { hcgo_httpcloak_get_async(handle, url, optionsJSON, callbackID); }
 HC_EXPORT char* httpcloak_get_cookies(int64_t handle) { return hcgo_httpcloak_get_cookies(handle); }
+HC_EXPORT char* httpcloak_get_cookies_for_url(int64_t handle, char* url) { return hcgo_httpcloak_get_cookies_for_url(handle, url); }
 HC_EXPORT char* httpcloak_get_ech_dns_servers(void) { return hcgo_httpcloak_get_ech_dns_servers(); }
 HC_EXPORT int64_t httpcloak_get_fast(int64_t handle, char* url, int urlLen) { return hcgo_httpcloak_get_fast(handle, url, urlLen); }
 HC_EXPORT int64_t httpcloak_get_fast_timed(int64_t handle, char* url, int urlLen, int64_t* timings) { return hcgo_httpcloak_get_fast_timed(handle, url, urlLen, timings); }

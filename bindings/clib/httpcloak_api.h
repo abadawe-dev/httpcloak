@@ -46,6 +46,7 @@ HC_EXPORT FastResponseMeta* httpcloak_fast_get_meta(int64_t handle);
 HC_EXPORT char* httpcloak_get(int64_t handle, char* url, char* optionsJSON);
 HC_EXPORT void httpcloak_get_async(int64_t handle, char* url, char* optionsJSON, int64_t callbackID);
 HC_EXPORT char* httpcloak_get_cookies(int64_t handle);
+HC_EXPORT char* httpcloak_get_cookies_for_url(int64_t handle, char* url);
 HC_EXPORT char* httpcloak_get_ech_dns_servers(void);
 HC_EXPORT int64_t httpcloak_get_fast(int64_t handle, char* url, int urlLen);
 HC_EXPORT int64_t httpcloak_get_fast_timed(int64_t handle, char* url, int urlLen, int64_t* timings);

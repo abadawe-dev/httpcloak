@@ -85,7 +85,7 @@ func TestCookieMaxAgeReplacementPreservesHeaderOrder(t *testing.T) {
 	created := time.Unix(0, 0)
 	jar.store(&CookieData{Name: "first", Value: "old", Domain: "example.test", Path: "/"}, created)
 	jar.store(&CookieData{Name: "second", Value: "other", Domain: "example.test", Path: "/"}, created.Add(time.Second))
-	jar.Set("example.test", &CookieData{Name: "first", Value: "updated", Path: "/", MaxAge: 3600}, true)
+	jar.Set("example.test", "/", &CookieData{Name: "first", Value: "updated", Path: "/", MaxAge: 3600}, true)
 	if got := jar.BuildCookieHeader("example.test", "/", true); got != "first=updated; second=other" {
 		t.Fatalf("replacement changed the cookie header order: %q", got)
 	}
@@ -97,7 +97,7 @@ func TestCookieMaxAgeSettersAndScopedDeletion(t *testing.T) {
 			jar := NewCookieJar()
 			set := func(c *CookieData) {
 				if api == "Set" {
-					jar.Set("www.example.test", c, true)
+					jar.Set("www.example.test", "/", c, true)
 					return
 				}
 				jar.SetSimple(c.Name, c.Value, c.Domain, c.Path, c.Secure, c.HttpOnly, c.SameSite, c.MaxAge, c.Expires)
@@ -158,7 +158,7 @@ func TestCookieMaxAgeExtractCookies(t *testing.T) {
 	} {
 		t.Run(tc.attributes, func(t *testing.T) {
 			s := &Session{cookies: NewCookieJar()}
-			s.cookies.Set("example.test", &CookieData{Name: "token", Value: "old", Path: "/"}, true)
+			s.cookies.Set("example.test", "/", &CookieData{Name: "token", Value: "old", Path: "/"}, true)
 			s.extractCookies(map[string][]string{"Set-Cookie": {"token=new; Path=/; " + tc.attributes}}, "https://example.test/")
 			cookies := s.cookies.Get("example.test", "/", true)
 			if tc.deleted {
@@ -226,7 +226,7 @@ func TestCookieMaxAgeExpiredCookiesAreFiltered(t *testing.T) {
 // deadline out by the full lifetime on every copy.
 func TestCookieMaxAgeCopyKeepsDeadline(t *testing.T) {
 	src := NewCookieJar()
-	src.Set("www.example.test", &CookieData{Name: "sid", Value: "v", Path: "/", MaxAge: 3600}, true)
+	src.Set("www.example.test", "/", &CookieData{Name: "sid", Value: "v", Path: "/", MaxAge: 3600}, true)
 	want := *src.GetAll()[0].Expires
 
 	time.Sleep(20 * time.Millisecond)

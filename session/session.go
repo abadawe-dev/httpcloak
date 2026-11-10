@@ -870,6 +870,7 @@ func (s *Session) extractCookies(headers map[string][]string, requestURL string)
 	}
 
 	requestHost := extractHost(requestURL)
+	requestPath := extractPath(requestURL)
 	requestSecure := isSecureURL(requestURL)
 
 	// Each Set-Cookie header is now a separate element in the slice
@@ -881,11 +882,9 @@ func (s *Session) extractCookies(headers map[string][]string, requestURL string)
 
 		cookie := &CookieData{}
 
-		// Split by semicolon to get name=value and attributes
-		parts := splitBySemicolon(line)
-		if len(parts) == 0 {
-			continue
-		}
+		// Split by semicolon to get name=value and attributes. The split is by
+		// byte, so a value's UTF-8 passes through whole.
+		parts := strings.Split(line, ";")
 
 		// First part is name=value
 		firstPart := trim(parts[0])
@@ -957,26 +956,8 @@ func (s *Session) extractCookies(headers map[string][]string, requestURL string)
 		}
 
 		// Use CookieJar to store with proper domain scoping
-		s.cookies.Set(requestHost, cookie, requestSecure)
+		s.cookies.Set(requestHost, requestPath, cookie, requestSecure)
 	}
-}
-
-// splitBySemicolon splits a string by semicolon
-func splitBySemicolon(s string) []string {
-	var result []string
-	var current string
-	for i := 0; i < len(s); i++ {
-		if s[i] == ';' {
-			result = append(result, current)
-			current = ""
-		} else {
-			current += string(s[i])
-		}
-	}
-	if current != "" {
-		result = append(result, current)
-	}
-	return result
 }
 
 // parseMaxAge reads a Max-Age attribute as Chromium does
@@ -1021,6 +1002,11 @@ const maxCookieAgeSeconds = 400 * 24 * 60 * 60
 func parseHTTPDate(s string) (time.Time, error) {
 	// Try RFC1123 format first (most common)
 	if t, err := time.Parse(time.RFC1123, s); err == nil {
+		return t, nil
+	}
+	// The Netscape cookie date, with dashes, which PHP and Java servers send
+	// (and net/http reads the same way).
+	if t, err := time.Parse("Mon, 02-Jan-2006 15:04:05 MST", s); err == nil {
 		return t, nil
 	}
 	// Try RFC1123Z (with numeric timezone)
@@ -1477,6 +1463,13 @@ func (s *Session) GetCookies() []CookieState {
 // GetCookiesDetailed is an alias for GetCookies, returning full cookie metadata.
 func (s *Session) GetCookiesDetailed() []CookieState {
 	return s.cookies.GetAll()
+}
+
+// CookiesFor returns the cookies a request to rawURL would carry, in the order
+// its Cookie header would list them: what a page at rawURL reads as
+// document.cookie, HttpOnly ones aside.
+func (s *Session) CookiesFor(rawURL string) []CookieState {
+	return s.cookies.For(extractHost(rawURL), extractPath(rawURL), isSecureURL(rawURL))
 }
 
 // SetCookie sets a cookie with full metadata.
