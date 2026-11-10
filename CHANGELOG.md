@@ -138,6 +138,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A redirect hop no longer repeats the previous request's `Authorization`**: a same-origin hop carried every header the request before it sent, including the `Authorization` the client's `Auth` had written for that request. Usually `Auth` wrote a fresh one over it, but when it had nothing to add, as a `DigestAuth` whose nonce the server had refused, the previous answer went out again, naming the wrong URI. Only an `Authorization` you set yourself follows a hop now; the client's `Auth` writes its own.
 
+- **Through an HTTP proxy, a request that may have reached the server was sent again over HTTP/1.1**: in auto mode behind an HTTP proxy (and behind a SOCKS5 or MASQUE proxy whose HTTP/3 could not start), any HTTP/2 failure but an ALPN downgrade was followed by a fresh HTTP/1.1 attempt, whatever HTTP/2 had done with the request. A POST whose stream was reset after the server had read it went out twice. These paths now follow the rule direct connections already did: HTTP/1.1 is tried only when nothing of the request was sent, or when it is idempotent and its body is held in memory. Requests that succeed, and GETs, go out as before.
+
 ## [1.7.3] - 2026-10-14
 
 ### Added
