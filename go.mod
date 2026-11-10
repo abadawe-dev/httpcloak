@@ -34,3 +34,5 @@ require (
 replace github.com/sardanioss/utls => github.com/abadawe-dev/utls v1.10.6-0.20261031021207-ddeeeacc0ade
 
 replace github.com/sardanioss/net => github.com/abadawe-dev/net v1.2.13-0.20261208233502-0015b2f2173a
+
+replace github.com/sardanioss/quic-go => github.com/abadawe-dev/quic-go v1.2.31-0.20261208233532-7e830921f719

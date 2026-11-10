@@ -1,5 +1,7 @@
 github.com/abadawe-dev/net v1.2.13-0.20261208233502-0015b2f2173a h1:GMiMEkeOQ0iOI2DmpFBqV2Le4MYPSuBxmmvjmRF+HC4=
 github.com/abadawe-dev/net v1.2.13-0.20261208233502-0015b2f2173a/go.mod h1:BH4SOxKg5Cf0psT5htTmI7YVBXPsA+TF20Hb7glnLYA=
+github.com/abadawe-dev/quic-go v1.2.31-0.20261208233532-7e830921f719 h1:qN5F/0fyM3id9HYLyNm1ym/z5V5YGUody5AagvuyYqU=
+github.com/abadawe-dev/quic-go v1.2.31-0.20261208233532-7e830921f719/go.mod h1:ghWvKi2F6gfY7nm/iT7eNV9Of3SUF7fgKf/1SGBA8PA=
 github.com/abadawe-dev/utls v1.10.6-0.20261031021207-ddeeeacc0ade h1:sTMLymbNP2udvdyCogdVTkjk92/PpPq/i/2Os5/VsXg=
 github.com/abadawe-dev/utls v1.10.6-0.20261031021207-ddeeeacc0ade/go.mod h1:3sXK05Ir31HiMGINYV1uMDFRv/z9JL+QY9ITi/WEbV0=
 github.com/andybalholm/brotli v1.2.0 h1:ukwgCxwYrmACq68yiUqwIWnGY0cTPox/M94sVwToPjQ=
