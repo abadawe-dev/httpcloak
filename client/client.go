@@ -1507,8 +1507,12 @@ func (c *Client) doOnce(ctx context.Context, req *Request, redirectHistory []*Re
 				// with the connection than to read.
 				drainBody(resp.Body)
 
-				// Follow redirect
-				return c.doOnce(ctx, newReq, redirectHistory)
+				// Follow redirect. This hop was answered, so the request was
+				// sent whatever becomes of the next: its failure must not say
+				// otherwise, or a retry would send it again (as the session
+				// marks its hops).
+				next, err := c.doOnce(ctx, newReq, redirectHistory)
+				return next, transport.MarkSentBefore(err)
 			}
 		}
 	}
@@ -1538,7 +1542,10 @@ func (c *Client) doOnce(ctx context.Context, req *Request, redirectHistory []*Re
 			ctx = context.WithValue(ctx, authResendsKey{}, authResends{hop: len(redirectHistory), n: resends + 1})
 			// As for a redirect: free the connection for the retry.
 			drainBody(resp.Body)
-			return c.doOnce(ctx, &retry, redirectHistory)
+			// The 401 was an answer, so the request reached the server
+			// whatever becomes of this attempt.
+			next, err := c.doOnce(ctx, &retry, redirectHistory)
+			return next, transport.MarkSentBefore(err)
 		}
 	}
 
