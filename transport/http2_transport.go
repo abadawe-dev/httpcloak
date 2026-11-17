@@ -83,6 +83,7 @@ type HTTP2Transport struct {
 	insecureSkipVerify   bool
 	tlsVerify            *TLSVerify
 	localAddr            string // Local IP to bind outgoing connections
+	publicOnly           bool   // Refuse direct connections to non-public addresses (TransportConfig.PublicAddressesOnly)
 
 	// canonicalHeadersForTest makes the transport behave as releases before
 	// WireCaseResponseHeaders did: connections are built with it off and no
@@ -337,6 +338,7 @@ func NewHTTP2TransportWithConfig(preset *fingerprint.Preset, dnsCache *dns.Cache
 	if config != nil && config.LocalAddr != "" {
 		t.localAddr = config.LocalAddr
 	}
+	t.publicOnly = config != nil && config.PublicAddressesOnly
 
 	// Start background cleanup
 	go t.cleanupLoop()
@@ -925,6 +927,9 @@ func (t *HTTP2Transport) establishConn(ctx context.Context, host, port string, s
 		tcpStart := time.Now()
 		rawConn, err = staggeredRace(ctx, len(ips), 250*time.Millisecond,
 			func(rctx context.Context, idx int) (net.Conn, error) {
+				if err := checkPublic(t.publicOnly, ips[idx]); err != nil {
+					return nil, err
+				}
 				network := "tcp4"
 				if ips[idx].To4() == nil {
 					network = "tcp6"
