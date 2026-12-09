@@ -1,6 +1,7 @@
-//! Holds the declarations in src/lib.rs to the header cgo generates for the
-//! library they link, so a function added, removed or changed in
-//! bindings/clib cannot drift from them unnoticed.
+//! Holds the declarations in src/lib.rs to the library's API header,
+//! httpcloak_api.h, which bindings/clib/exportgen generates from the Go exports
+//! (each public function is a C wrapper in front of the Go one), so a function
+//! added, removed or changed in bindings/clib cannot drift from them unnoticed.
 
 use std::collections::BTreeMap;
 
@@ -8,8 +9,7 @@ use std::collections::BTreeMap;
 type Signatures = BTreeMap<String, (String, Vec<String>)>;
 
 fn header() -> Option<String> {
-    let dir = std::path::Path::new(env!("OUT_DIR"));
-    ["libhttpcloak.h", "httpcloak.h"].iter().find_map(|h| std::fs::read_to_string(dir.join(h)).ok())
+    std::fs::read_to_string(std::path::Path::new(env!("OUT_DIR")).join("httpcloak_api.h")).ok()
 }
 
 fn normalize_c(ty: &str) -> String {
@@ -18,11 +18,11 @@ fn normalize_c(ty: &str) -> String {
     ty.replace(" *", "*").trim().to_string()
 }
 
-/// `extern char* httpcloak_version(void);` and the like.
+/// `HC_EXPORT char* httpcloak_version(void);` and the like.
 fn parse_header(text: &str) -> Signatures {
     let mut out = Signatures::new();
     for line in text.lines() {
-        let Some(rest) = line.trim().strip_prefix("extern ") else { continue };
+        let Some(rest) = line.trim().strip_prefix("HC_EXPORT ") else { continue };
         let Some((head, params)) = rest.trim_end_matches(';').split_once('(') else { continue };
         let Some(name) = head.split([' ', '*']).next_back().filter(|n| n.starts_with("httpcloak_")) else {
             continue;
@@ -89,9 +89,9 @@ fn parse_rust(text: &str) -> Signatures {
 }
 
 #[test]
-fn declarations_match_the_generated_header() {
+fn declarations_match_the_api_header() {
     let Some(header) = header() else {
-        eprintln!("no generated header (a prebuilt library without one); skipping");
+        eprintln!("no API header (a prebuilt library without one); skipping");
         return;
     };
     let c = parse_header(&header);

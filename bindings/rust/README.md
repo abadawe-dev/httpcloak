@@ -203,8 +203,8 @@ PROPTEST_CASES=5000 cargo test --release --test fuzz_wire   # a longer fuzz run
 
 The integration tests run local HTTP/1.1 and HTTP/2 servers, over TLS and plain
 TCP, and a scripted TCP server for misbehaviour: truncated bodies, hangs,
-garbage. `httpcloak-sys` checks its declarations against the header cgo
-generates. Coverage-guided fuzz targets for the C layer's parsers are in
+garbage. `httpcloak-sys` checks its declarations against the library's API
+header (`httpcloak_api.h`, generated from the Go exports). Coverage-guided fuzz targets for the C layer's parsers are in
 `bindings/clib/fuzz_test.go` (`go test -fuzz`).
 
 ## Limitations

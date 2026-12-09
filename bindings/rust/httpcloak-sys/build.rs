@@ -241,6 +241,14 @@ fn build_from_source(out_dir: &Path, target: &Target) -> Linkage {
         fail(&format!("`go build -buildmode=c-archive` failed in {} ({status})", src.display()));
     }
 
+    // The header cgo writes includes the API and callback headers, which are
+    // sources rather than build output: put them beside it.
+    for header in ["httpcloak_api.h", "callback_pool.h"] {
+        if let Err(e) = fs::copy(src.join(header), out_dir.join(header)) {
+            fail(&format!("could not copy {header} from {}: {e}", src.display()));
+        }
+    }
+
     println!("cargo:rustc-link-search=native={}", out_dir.display());
     println!("cargo:rustc-link-lib=static=httpcloak");
     println!("cargo:include={}", out_dir.display());
