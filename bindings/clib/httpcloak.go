@@ -2153,8 +2153,8 @@ func hcgo_httpcloak_request_async(handle C.int64_t, requestJSON *C.char, callbac
 // as a request does: an empty JSON object once the connection is open, or the
 // error. httpcloak_cancel_request cancels it.
 //
-//export httpcloak_preconnect_async
-func httpcloak_preconnect_async(handle C.int64_t, url *C.char, callbackID C.int64_t) {
+//export hcgo_httpcloak_preconnect_async
+func hcgo_httpcloak_preconnect_async(handle C.int64_t, url *C.char, callbackID C.int64_t) {
 	defer guardVoid("httpcloak_preconnect_async")
 	session := getSession(handle)
 	rawURL := C.GoString(url)
@@ -2213,8 +2213,8 @@ func hcgo_httpcloak_get_cookies_for_url(handle C.int64_t, url *C.char) (hcRet *C
 // that sets none of them itself: the ones its host has asked for with
 // Accept-CH.
 //
-//export httpcloak_session_asked_client_hints
-func httpcloak_session_asked_client_hints(handle C.int64_t, url *C.char) (hcRet *C.char) {
+//export hcgo_httpcloak_session_asked_client_hints
+func hcgo_httpcloak_session_asked_client_hints(handle C.int64_t, url *C.char) (hcRet *C.char) {
 	defer guardCharP("httpcloak_session_asked_client_hints", &hcRet)
 	session := getSession(handle)
 	if session == nil {
@@ -4556,8 +4556,8 @@ func hcgo_httpcloak_describe_preset(name *C.char) (hcRet *C.char) {
 // built in or loaded, and 0 when not: what httpcloak_describe_preset answers
 // without describing the whole preset.
 //
-//export httpcloak_preset_exists
-func httpcloak_preset_exists(name *C.char) (hcRet C.int) {
+//export hcgo_httpcloak_preset_exists
+func hcgo_httpcloak_preset_exists(name *C.char) (hcRet C.int) {
 	defer guardInt("httpcloak_preset_exists", &hcRet)
 	if fingerprint.GetStrict(C.GoString(name)) == nil {
 		return 0

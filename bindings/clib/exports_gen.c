@@ -421,6 +421,25 @@ HC_EXPORT int64_t httpcloak_post_raw(int64_t handle, char* url, char* body, int 
     return a.r;
 }
 
+typedef struct { int64_t handle; char* url; int64_t callbackID; } hc_a_preconnect_async;
+static void hc_t_preconnect_async(void* p) { hc_a_preconnect_async* a = (hc_a_preconnect_async*)p; hcgo_httpcloak_preconnect_async(a->handle, a->url, a->callbackID); }
+HC_EXPORT void httpcloak_preconnect_async(int64_t handle, char* url, int64_t callbackID) {
+    hc_a_preconnect_async a;
+    a.handle = handle;
+    a.url = url;
+    a.callbackID = callbackID;
+    hc_export_hop(hc_t_preconnect_async, &a);
+}
+
+typedef struct { char* name; int r; } hc_a_preset_exists;
+static void hc_t_preset_exists(void* p) { hc_a_preset_exists* a = (hc_a_preset_exists*)p; a->r = hcgo_httpcloak_preset_exists(a->name); }
+HC_EXPORT int httpcloak_preset_exists(char* name) {
+    hc_a_preset_exists a;
+    a.name = name;
+    hc_export_hop(hc_t_preset_exists, &a);
+    return a.r;
+}
+
 typedef struct { char* path; char* r; } hc_a_preset_load_file;
 static void hc_t_preset_load_file(void* p) { hc_a_preset_load_file* a = (hc_a_preset_load_file*)p; a->r = hcgo_httpcloak_preset_load_file(a->path); }
 HC_EXPORT char* httpcloak_preset_load_file(char* path) {
@@ -553,6 +572,16 @@ HC_EXPORT char* httpcloak_response_get_metadata(int64_t handle) {
     hc_a_response_get_metadata a;
     a.handle = handle;
     hc_export_hop(hc_t_response_get_metadata, &a);
+    return a.r;
+}
+
+typedef struct { int64_t handle; char* url; char* r; } hc_a_session_asked_client_hints;
+static void hc_t_session_asked_client_hints(void* p) { hc_a_session_asked_client_hints* a = (hc_a_session_asked_client_hints*)p; a->r = hcgo_httpcloak_session_asked_client_hints(a->handle, a->url); }
+HC_EXPORT char* httpcloak_session_asked_client_hints(int64_t handle, char* url) {
+    hc_a_session_asked_client_hints a;
+    a.handle = handle;
+    a.url = url;
+    hc_export_hop(hc_t_session_asked_client_hints, &a);
     return a.r;
 }
 
@@ -1143,6 +1172,8 @@ HC_EXPORT int64_t httpcloak_pool_size(int64_t handle) { return hcgo_httpcloak_po
 HC_EXPORT char* httpcloak_post(int64_t handle, char* url, char* body, char* optionsJSON) { return hcgo_httpcloak_post(handle, url, body, optionsJSON); }
 HC_EXPORT void httpcloak_post_async(int64_t handle, char* url, char* body, char* optionsJSON, int64_t callbackID) { hcgo_httpcloak_post_async(handle, url, body, optionsJSON, callbackID); }
 HC_EXPORT int64_t httpcloak_post_raw(int64_t handle, char* url, char* body, int bodyLen, char* optionsJSON) { return hcgo_httpcloak_post_raw(handle, url, body, bodyLen, optionsJSON); }
+HC_EXPORT void httpcloak_preconnect_async(int64_t handle, char* url, int64_t callbackID) { hcgo_httpcloak_preconnect_async(handle, url, callbackID); }
+HC_EXPORT int httpcloak_preset_exists(char* name) { return hcgo_httpcloak_preset_exists(name); }
 HC_EXPORT char* httpcloak_preset_load_file(char* path) { return hcgo_httpcloak_preset_load_file(path); }
 HC_EXPORT char* httpcloak_preset_load_json(char* jsonData) { return hcgo_httpcloak_preset_load_json(jsonData); }
 HC_EXPORT void httpcloak_preset_unregister(char* name) { hcgo_httpcloak_preset_unregister(name); }
@@ -1157,6 +1188,7 @@ HC_EXPORT void* httpcloak_response_get_body(int64_t handle, int* outLen) { retur
 HC_EXPORT int httpcloak_response_get_body_len(int64_t handle) { return hcgo_httpcloak_response_get_body_len(handle); }
 HC_EXPORT void* httpcloak_response_get_body_ptr(int64_t handle, int* outLen) { return hcgo_httpcloak_response_get_body_ptr(handle, outLen); }
 HC_EXPORT char* httpcloak_response_get_metadata(int64_t handle) { return hcgo_httpcloak_response_get_metadata(handle); }
+HC_EXPORT char* httpcloak_session_asked_client_hints(int64_t handle, char* url) { return hcgo_httpcloak_session_asked_client_hints(handle, url); }
 HC_EXPORT void httpcloak_session_clear_cache(int64_t handle) { hcgo_httpcloak_session_clear_cache(handle); }
 HC_EXPORT int64_t httpcloak_session_fork(int64_t handle) { return hcgo_httpcloak_session_fork(handle); }
 HC_EXPORT void httpcloak_session_free(int64_t handle) { hcgo_httpcloak_session_free(handle); }
