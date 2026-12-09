@@ -877,7 +877,9 @@ func (t *HTTP2Transport) establishConn(ctx context.Context, host, port string, s
 		// Connect through proxy - use connectHost for proxy CONNECT
 		rawConn, err = t.dialThroughProxy(ctx, connectHost, port)
 		if err != nil {
-			return nil, fmt.Errorf("proxy connection failed: %w", err)
+			// Typed as HTTP/1.1's is, so that a caller can tell a proxy it
+			// could not reach from the site.
+			return nil, NewProxyError("dial_proxy", host, port, err)
 		}
 	} else {
 		// Direct connection with DNS resolution and IPv4/IPv6 fallback
