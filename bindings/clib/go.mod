@@ -30,4 +30,4 @@ replace github.com/sardanioss/utls => github.com/abadawe-dev/utls v1.10.6-0.2026
 
 replace github.com/sardanioss/net => github.com/abadawe-dev/net v1.2.13-0.20261208233502-0015b2f2173a
 
-replace github.com/sardanioss/quic-go => github.com/abadawe-dev/quic-go v1.2.31-0.20261208233532-7e830921f719
+replace github.com/sardanioss/quic-go => github.com/abadawe-dev/quic-go v1.2.31-0.20261209001840-07291b534fea
