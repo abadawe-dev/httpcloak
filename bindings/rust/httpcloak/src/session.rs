@@ -204,6 +204,9 @@ struct Config {
     /// Seconds.
     #[serde(skip_serializing_if = "Option::is_none")]
     quic_idle_timeout: Option<u64>,
+    /// Seconds; 0 is no limit. Absent, the library's five minutes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    http2_max_conn_age: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     local_address: Option<String>,
     #[serde(skip_serializing_if = "is_false")]
@@ -429,6 +432,20 @@ impl SessionBuilder {
     /// Rounded up to whole seconds.
     pub fn quic_idle_timeout(mut self, timeout: Duration) -> Self {
         self.config.quic_idle_timeout = self.seconds("the QUIC idle timeout", timeout);
+        self
+    }
+
+    /// How old an HTTP/2 connection may get before new requests go to a fresh
+    /// one; a request already on it finishes there. The library's default is
+    /// five minutes. `None` sets no limit, as Chrome has none: a connection
+    /// then lasts until the server closes it or it sits idle for 90 seconds,
+    /// so a busy one never makes a request pay a new handshake (and a proxy's
+    /// CONNECT) for its age. A limit is rounded up to whole seconds.
+    pub fn http2_max_conn_age(mut self, age: Option<Duration>) -> Self {
+        self.config.http2_max_conn_age = match age {
+            Some(age) => self.seconds("the HTTP/2 connection age", age),
+            None => Some(0),
+        };
         self
     }
 
@@ -1141,6 +1158,7 @@ mod tests {
             .ech_config_domain("cloudflare-ech.com")
             .tls_only(true)
             .quic_idle_timeout(Duration::from_secs(10))
+            .http2_max_conn_age(Some(Duration::from_millis(90_500)))
             .local_address("::1".parse().unwrap())
             .public_addresses_only(true)
             .key_log_file("/tmp/keys")
@@ -1170,7 +1188,7 @@ mod tests {
                 "max_redirects": 3, "retry": 2, "retry_wait_min": 100, "retry_wait_max": 2000,
                 "retry_on_status": [429, 503], "prefer_ipv4": true, "connect_to": {"a.com": "b.com"},
                 "ech_config_domain": "cloudflare-ech.com", "tls_only": true, "quic_idle_timeout": 10,
-                "local_address": "::1", "public_addresses_only": true, "key_log_file": "/tmp/keys",
+                "http2_max_conn_age": 91, "local_address": "::1", "public_addresses_only": true, "key_log_file": "/tmp/keys",
                 "disable_ech": true,
                 "disable_http3": true, "enable_speculative_tls": true, "switch_protocol": "h3",
                 "without_cookie_jar": true, "without_conditional_cache": true,
@@ -1180,6 +1198,15 @@ mod tests {
                              "tls_record_size_limit": 16385, "tls_key_share_curves": 2},
                 "tcp_ttl": 128, "tcp_df": true
             })
+        );
+    }
+
+    /// No limit is the library's 0; leaving it out keeps its five minutes.
+    #[test]
+    fn no_http2_connection_age_limit_is_sent_as_zero() {
+        assert_eq!(
+            json(Session::builder().http2_max_conn_age(None)),
+            serde_json::json!({"retry": 0, "http2_max_conn_age": 0})
         );
     }
 
@@ -1199,6 +1226,7 @@ mod tests {
         assert!(err(Session::builder().timeout(Duration::ZERO)).is_invalid_input());
         assert!(err(Session::builder().max_redirects(0)).is_invalid_input());
         assert!(err(Session::builder().quic_idle_timeout(Duration::ZERO)).is_invalid_input());
+        assert!(err(Session::builder().http2_max_conn_age(Some(Duration::ZERO))).is_invalid_input());
         assert!(err(Session::builder().retry_on_status([429])).is_invalid_input());
         assert!(err(Session::builder().retry(1).retry_on_status([42])).is_invalid_input());
         assert!(err(Session::builder().retry(1).retry_wait(Duration::from_secs(2), Duration::from_secs(1)))
